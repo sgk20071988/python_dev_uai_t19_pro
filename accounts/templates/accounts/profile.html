@@ -1,43 +1,92 @@
-<h2>Личный кабинет</h2>
-<p><strong>Email:</strong> {{ user.email }}</p>
-<p><strong>Телефон:</strong> {{ user.phone|default:"не указан" }}</p>
-<p><strong>Адрес:</strong> {{ user.address|default:"не указан" }}</p>
+{% extends 'base.html' %}
 
-<p>
-    <a href="{% url 'accounts:profile_edit' %}">Редактировать данные</a> |
-    <a href="{% url 'accounts:password_change' %}">Сменить пароль</a> |
-    <a href="{% url 'accounts:account_delete_request' %}">Удалить аккаунт</a>
-</p>
+{% block title %}Личный кабинет{% endblock %}
 
-<form method="post" action="{% url 'accounts:logout' %}" style="margin-top: 20px;">
-    {% csrf_token %}
-    <button type="submit" style="background-color: #ff4d4d; color: white; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer;">
-        Выйти из аккаунта
-    </button>
-</form>
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <!-- Левая колонка: данные пользователя и действия -->
+    <div class="col-md-4 mb-4">
+        <div class="card p-4">
+            <h4 class="mb-3">👤 Мой профиль</h4>
+            <ul class="list-group list-group-flush mb-3">
+                <li class="list-group-item px-0">
+                    <strong>Email:</strong><br> {{ user.email }}
+                </li>
+                <li class="list-group-item px-0">
+                    <strong>Телефон:</strong><br> {{ user.phone|default:"не указан" }}
+                </li>
+                <li class="list-group-item px-0">
+                    <strong>Адрес доставки:</strong><br> {{ user.address|default:"не указан" }}
+                </li>
+            </ul>
+            
+            <div class="d-grid gap-2">
+                <a href="{% url 'accounts:profile_edit' %}" class="btn btn-outline-primary">Редактировать данные</a>
+                <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-secondary">Сменить пароль</a>
+                <a href="{% url 'accounts:account_delete_request' %}" class="btn btn-outline-danger">Удалить аккаунт</a>
+            </div>
 
-<h3>История заказов</h3>
-{% if orders %}
-    <table border="1" style="border-collapse: collapse; width: 100%; max-width: 600px; text-align: left;">
-        <thead>
-            <tr>
-                <th>Номер</th>
-                <th>Дата</th>
-                <th>Сумма</th>
-                <th>Статус</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for order in orders %}
-            <tr>
-                <td>#{{ order.id }}</td>
-                <td>{{ order.created_at|date:"d.m.Y H:i" }}</td>
-                <td>{{ order.total_price }} ₽</td>
-                <td>{{ order.get_status_display }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-{% else %}
-    <p>У вас пока нет заказов.</p>
-{% endif %}
+            <hr>
+            
+            <form method="post" action="{% url 'accounts:logout' %}" class="d-grid">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Выйти из аккаунта</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Правая колонка: История заказов -->
+    <div class="col-md-8">
+        <div class="card p-4">
+            <h4 class="mb-4">📦 История заказов</h4>
+            
+            {% if orders %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Номер</th>
+                                <th>Дата</th>
+                                <th>Сумма</th>
+                                <th>Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders %}
+                            <tr>
+                                <td><strong>#{{ order.id }}</strong></td>
+                                <td>{{ order.created_at|date:"d.m.Y H:i" }}</td>
+                                <td>
+                                    <!-- Безопасный вывод суммы -->
+                                    {% if order.total_price is not None %}
+                                        <span class="text-success">{{ order.total_price }} ₽</span>
+                                    {% else %}
+                                        <span class="text-success">0.00 ₽</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if order.status == 'pending' %}
+                                        <span class="badge bg-warning text-dark">{{ order.get_status_display }}</span>
+                                    {% elif order.status == 'shipped' %}
+                                        <span class="badge bg-info text-dark">{{ order.get_status_display }}</span>
+                                    {% elif order.status == 'delivered' %}
+                                        <span class="badge bg-success">{{ order.get_status_display }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ order.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="alert alert-info text-center">
+                    <p class="mb-0">У вас пока нет заказов.</p>
+                    <a href="{% url 'cart:detail' %}" class="btn btn-sm btn-primary mt-3">Перейти в корзину</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

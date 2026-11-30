@@ -20,7 +20,7 @@ from django.conf import settings
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
 from .forms import ProfileEditForm
-from .tokens import email_verification_token  # уже импортирован
+from django.contrib.auth.decorators import login_required
 
 
 def register_view(request):
@@ -162,4 +162,10 @@ def account_delete_confirm_view(request, uidb64, token):
         return redirect('accounts:login')
 
 def home_view(request):
-    return HttpResponse("<h1>Добро пожаловать в интернет-магазин!</h1><p><a href='/accounts/profile/'>Личный кабинет</a></p>")
+    return render(request, 'home.html')
+
+@login_required
+def profile_redirect(request):
+    # Перенаправляем на профиль (можно просто использовать redirect в urls)
+    from django.shortcuts import redirect
+    return redirect('accounts:profile')

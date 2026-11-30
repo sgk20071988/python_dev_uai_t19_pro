@@ -1,13 +1,23 @@
 # cart/views.py
-from django.shortcuts import render, redirect, get_object_or_404
+from decimal import Decimal
+
 from django.contrib import messages
-from .models import CartItem
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+
+from .models import CartItem, Order
 from .utils import get_cart
 
+
 def cart_detail_view(request):
-    """Просмотр корзины."""
     cart = get_cart(request)
-    return render(request, 'cart/cart_detail.html', {'cart': cart})
+    # Считаем общую сумму прямо здесь на бэкенде
+    total_price = sum(item.total_price() for item in cart.items.all())
+    
+    return render(request, 'cart/cart_detail.html', {
+        'cart': cart,
+        'total_price': total_price,  # передаем сумму
+    })
 
 def add_to_cart_view(request):
     """Добавление товара в корзину (упрощённо: через POST с названием и ценой)."""
@@ -42,3 +52,21 @@ def remove_from_cart_view(request, item_id):
     item.delete()
     messages.success(request, 'Товар удалён из корзины.')
     return redirect('cart:detail')
+
+
+
+@login_required
+def checkout_view(request):
+    cart = get_cart(request)
+    if not cart.items.exists():
+        messages.error(request, 'Ваша корзина пуста.')
+        return redirect('cart:detail')
+
+    # Суммируем и принудительно делаем Decimal
+    total = sum((item.total_price() for item in cart.items.all()), Decimal('0.00'))
+    
+    order = Order.objects.create(user=request.user, total_price=total)
+    cart.items.all().delete()
+    
+    messages.success(request, f'Заказ №{order.id} успешно оформлен!')
+    return redirect('accounts:profile')

@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<div class="p-5 mb-4 bg-white rounded-3 shadow-sm text-center">
+    <h1 class="display-5 fw-bold">Добро пожаловать в наш магазин!</h1>
+    <p class="lead text-muted">Здесь вы можете собрать корзину и оформить заказ.</p>
+    <a href="{% url 'cart:detail' %}" class="btn btn-primary btn-lg mt-3">Перейти в корзину</a>
+</div>
+{% endblock %}

@@ -1,38 +1,88 @@
-<h2>Ваша корзина</h2>
+{% extends 'base.html' %}
 
-{% if cart.items.all %}
-    <table border="1">
-        <tr>
-            <th>Товар</th>
-            <th>Цена</th>
-            <th>Кол-во</th>
-            <th>Итого</th>
-            <th>Действие</th>
-        </tr>
-        {% for item in cart.items.all %}
-        <tr>
-            <td>{{ item.product_name }}</td>
-            <td>{{ item.price }}</td>
-            <td>{{ item.quantity }}</td>
-            <td>{{ item.total_price }}</td>
-            <td>
-                <a href="{% url 'cart:remove' item.id %}">Удалить</a>
-            </td>
-        </tr>
-        {% endfor %}
-    </table>
-{% else %}
-    <p>Корзина пуста.</p>
-{% endif %}
+{% block title %}Корзина{% endblock %}
 
-<hr>
-<h3>Добавить товар (для теста)</h3>
-<form method="post" action="{% url 'cart:add' %}">
-    {% csrf_token %}
-    <input type="text" name="product_name" placeholder="Название товара" required>
-    <input type="number" name="price" placeholder="Цена" step="0.01" required>
-    <input type="number" name="quantity" value="1" min="1">
-    <button type="submit">Добавить</button>
-</form>
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+        <div class="card p-4">
+            <h3 class="mb-4">🛒 Ваша корзина</h3>
 
-<p><a href="{% url 'home' %}">На главную</a></p>
+            {% if cart.items.all %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Товар</th>
+                                <th>Цена</th>
+                                <th>Кол-во</th>
+                                <th>Итого</th>
+                                <th class="text-end">Действие</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in cart.items.all %}
+                            <tr>
+                                <td>{{ item.product_name }}</td>
+                                <td>{{ item.price }} ₽</td>
+                                <td>{{ item.quantity }}</td>
+                                <td><strong>{{ item.total_price }} ₽</strong></td>
+                                <td class="text-end">
+                                    <a href="{% url 'cart:remove' item.id %}" class="btn btn-sm btn-outline-danger">
+                                        Удалить
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Блок с итоговой суммой и кнопкой оформления -->
+                <div class="d-flex justify-content-between align-items-center mt-4 border-top pt-3">
+                    <h4 class="mb-0">
+                        Итого: 
+                        <span class="text-success">
+                            <div class="d-flex justify-content-between align-items-center mt-4 border-top pt-3">
+    <h4 class="mb-0">
+        Итого: <span class="text-success">{{ total_price }} ₽</span>
+    </h4>
+
+</div>
+                        </span>
+                    </h4>
+                    
+                    <!-- Кнопка Оформить заказ (ведёт на наш checkout_view) -->
+                    <a href="{% url 'cart:checkout' %}" class="btn btn-success btn-lg">
+                        Оформить заказ
+                    </a>
+                </div>
+            {% else %}
+                <div class="alert alert-info text-center">
+                    <p class="mb-0">Ваша корзина пока пуста.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Форма добавления товара (для тестирования) -->
+        <div class="card p-4 mt-4 bg-light">
+            <h5 class="mb-3">Добавить товар (тест)</h5>
+            <form method="post" action="{% url 'cart:add' %}" class="row g-3">
+                {% csrf_token %}
+                <div class="col-md-5">
+                    <input type="text" name="product_name" class="form-control" placeholder="Название товара" required>
+                </div>
+                <div class="col-md-3">
+                    <input type="number" name="price" class="form-control" placeholder="Цена" step="0.01" required>
+                </div>
+                <div class="col-md-2">
+                    <input type="number" name="quantity" class="form-control" value="1" min="1">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Добавить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
