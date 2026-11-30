@@ -87,13 +87,11 @@ def login_view(request):
         form = LoginForm()
     return render(request, 'accounts/login.html', {'form': form})
 
-# accounts/views.py (дополнение)
-
 @login_required
 def profile_view(request):
     """Личный кабинет: просмотр данных и истории заказов."""
-    # Заглушка для истории заказов — позже заменим на реальную модель Order
-    orders = []  # request.user.orders.all() когда появится модель
+    # Получаем заказы текущего пользователя, сортируем от новых к старым
+    orders = request.user.orders.all().order_by('-created_at')
     return render(request, 'accounts/profile.html', {
         'user': request.user,
         'orders': orders,
@@ -128,7 +126,6 @@ def password_change_view(request):
         form = PasswordChangeForm(user=request.user)
     return render(request, 'accounts/password_change.html', {'form': form})
 
-# accounts/views.py (дополнение)
 
 @login_required
 def account_delete_request_view(request):

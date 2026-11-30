@@ -1,0 +1,38 @@
+<h2>Ваша корзина</h2>
+
+{% if cart.items.all %}
+    <table border="1">
+        <tr>
+            <th>Товар</th>
+            <th>Цена</th>
+            <th>Кол-во</th>
+            <th>Итого</th>
+            <th>Действие</th>
+        </tr>
+        {% for item in cart.items.all %}
+        <tr>
+            <td>{{ item.product_name }}</td>
+            <td>{{ item.price }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>{{ item.total_price }}</td>
+            <td>
+                <a href="{% url 'cart:remove' item.id %}">Удалить</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+{% else %}
+    <p>Корзина пуста.</p>
+{% endif %}
+
+<hr>
+<h3>Добавить товар (для теста)</h3>
+<form method="post" action="{% url 'cart:add' %}">
+    {% csrf_token %}
+    <input type="text" name="product_name" placeholder="Название товара" required>
+    <input type="number" name="price" placeholder="Цена" step="0.01" required>
+    <input type="number" name="quantity" value="1" min="1">
+    <button type="submit">Добавить</button>
+</form>
+
+<p><a href="{% url 'home' %}">На главную</a></p>
