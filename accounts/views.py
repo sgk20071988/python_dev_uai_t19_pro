@@ -1,4 +1,5 @@
 # accounts/views.py
+from django.http import HttpResponse
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, authenticate
 from django.contrib import messages
@@ -10,6 +11,16 @@ from django.conf import settings
 from .models import CustomUser
 from .forms import RegistrationForm, LoginForm
 from .tokens import email_verification_token
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth import update_session_auth_hash, logout
+from django.shortcuts import get_object_or_404
+from django.core.mail import send_mail
+from django.conf import settings
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.encoding import force_bytes, force_str
+from .forms import ProfileEditForm
+from .tokens import email_verification_token  # уже импортирован
 
 
 def register_view(request):
@@ -75,3 +86,83 @@ def login_view(request):
     else:
         form = LoginForm()
     return render(request, 'accounts/login.html', {'form': form})
+
+# accounts/views.py (дополнение)
+
+@login_required
+def profile_view(request):
+    """Личный кабинет: просмотр данных и истории заказов."""
+    # Заглушка для истории заказов — позже заменим на реальную модель Order
+    orders = []  # request.user.orders.all() когда появится модель
+    return render(request, 'accounts/profile.html', {
+        'user': request.user,
+        'orders': orders,
+    })
+
+
+@login_required
+def profile_edit_view(request):
+    """Редактирование телефона и адреса."""
+    if request.method == 'POST':
+        form = ProfileEditForm(request.POST, instance=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Данные профиля обновлены.')
+            return redirect('accounts:profile')
+    else:
+        form = ProfileEditForm(instance=request.user)
+    return render(request, 'accounts/profile_edit.html', {'form': form})
+
+
+@login_required
+def password_change_view(request):
+    """Смена пароля из личного кабинета."""
+    if request.method == 'POST':
+        form = PasswordChangeForm(user=request.user, data=request.POST)
+        if form.is_valid():
+            user = form.save()
+            update_session_auth_hash(request, user)  # чтобы не разлогинило
+            messages.success(request, 'Пароль успешно изменён.')
+            return redirect('accounts:profile')
+    else:
+        form = PasswordChangeForm(user=request.user)
+    return render(request, 'accounts/password_change.html', {'form': form})
+
+# accounts/views.py (дополнение)
+
+@login_required
+def account_delete_request_view(request):
+    """Отправляет письмо со ссылкой для удаления аккаунта."""
+    uidb64 = urlsafe_base64_encode(force_bytes(request.user.pk))
+    token = email_verification_token.make_token(request.user)
+    delete_url = request.build_absolute_uri(
+        reverse('accounts:account_delete_confirm', kwargs={'uidb64': uidb64, 'token': token})
+    )
+    send_mail(
+        subject='Подтверждение удаления аккаунта',
+        message=f'Здравствуйте!\n\nДля удаления аккаунта перейдите по ссылке:\n{delete_url}\n\nЕсли вы не запрашивали удаление — проигнорируйте письмо.',
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[request.user.email],
+    )
+    messages.info(request, 'На ваш email отправлена ссылка для подтверждения удаления аккаунта.')
+    return redirect('accounts:profile')
+
+
+def account_delete_confirm_view(request, uidb64, token):
+    """Удаляет аккаунт по ссылке из письма."""
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = CustomUser.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, CustomUser.DoesNotExist):
+        user = None
+
+    if user is not None and email_verification_token.check_token(user, token):
+        user.delete()
+        messages.success(request, 'Аккаунт удалён.')
+        return redirect('accounts:login')
+    else:
+        messages.error(request, 'Ссылка недействительна или устарела.')
+        return redirect('accounts:login')
+
+def home_view(request):
+    return HttpResponse("<h1>Добро пожаловать в интернет-магазин!</h1><p><a href='/accounts/profile/'>Личный кабинет</a></p>")

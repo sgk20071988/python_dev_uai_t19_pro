@@ -34,3 +34,14 @@ class LoginForm(forms.Form):
     """Форма входа по email и паролю."""
     email = forms.EmailField(label='Email')
     password = forms.CharField(widget=forms.PasswordInput, label='Пароль')
+
+
+class ProfileEditForm(forms.ModelForm):
+    """Форма редактирования личных данных."""
+    class Meta:
+        model = CustomUser
+        fields = ('phone', 'address')
+        widgets = {
+            'phone': forms.TextInput(attrs={'class': 'form-control'}),
+            'address': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        }
