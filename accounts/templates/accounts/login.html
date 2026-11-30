@@ -1,0 +1,12 @@
+<h2>Вход</h2>
+{% if messages %}
+    {% for message in messages %}
+        <p style="color: {% if message.tags == 'error' %}red{% else %}green{% endif %};">{{ message }}</p>
+    {% endfor %}
+{% endif %}
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Войти</button>
+</form>
+<p><a href="{% url 'accounts:register' %}">Нет аккаунта? Зарегистрироваться</a></p>
